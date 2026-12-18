@@ -23,7 +23,7 @@
 </style>
 </head>
 <body>
-<h1>Strip diagnostic <span style="font-size:12px;color:var(--dim)">v8</span></h1>
+<h1>Strip diagnostic <span style="font-size:12px;color:var(--dim)">v9</span></h1>
 <div class="sub">Compatibility test (T-WEB-01..06). Stages: A connection, B discovery, C control. Stages A and B only read.
 Stage C appears on a strip card that passed discovery. It sends one documented power, colour, brightness, effect or speed command per press, after you choose which strip it is, and records what you saw. Nothing is sent automatically; notifications are never enabled.</div>
 
@@ -133,12 +133,10 @@ function buildFrame(family, cmd, args = []) {
 const TESTS = {
   melk: [["Power off", "powerOff"], ["Power on (A)", "powerOnA"], ["Power on (MELK variant)", "powerOnMelk"],
          ["Red", "colour", [255, 0, 0]], ["Green", "colour", [0, 255, 0]], ["Blue", "colour", [0, 0, 255]],
-         ["Brightness 20%", "brightness", [20]], ["Brightness 100%", "brightness", [100]],
-         ["Speed 10", "speed", [10]], ["Speed 90", "speed", [90]]],
+         ["Brightness 20%", "brightness", [20]], ["Brightness 50%", "brightness", [50]]],
   leddmx: [["Power off", "powerOff"], ["Power on", "powerOn"],
            ["Red", "colour", [255, 0, 0]], ["Green", "colour", [0, 255, 0]], ["Blue", "colour", [0, 0, 255]],
-           ["Brightness 20%", "brightness", [20]], ["Brightness 100%", "brightness", [100]],
-           ["Speed 10", "speed", [10]], ["Speed 90", "speed", [90]]],
+           ["Brightness 20%", "brightness", [20]], ["Brightness 50%", "brightness", [50]]],
 };
 if (typeof module !== "undefined") module.exports = { evaluate, short, buildFrame, TESTS, RANGES, REPEAT };
 
@@ -188,14 +186,17 @@ async function inspect(familyKey, preDevice) {
     <label><input type="checkbox" data-a="reads" checked> read readable values (read-only)</label>
     <div class="ctl" hidden style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px">
       <b>Stage C · control test</b>
-      <div class="sub" style="margin:4px 0 6px">One documented command per press. After each press, record what the strip did; the next press unlocks after that. Speed only shows while an effect runs: send an effect first.</div>
-      <label>Which strip is this? <select data-a="loc"><option value="">choose…</option><option>Wall</option><option>Ceiling 1</option><option>Ceiling 2</option><option>Ceiling 3</option><option>Ceiling 4</option></select></label>
+      <div class="sub" style="margin:4px 0 6px">One documented command per press. After each press, record what the strip did; the next press unlocks after that. No 100% brightness test. Speed is hidden until the corrected command is ready. If an effect flashes quickly, press Power off.</div>
+      <label>Name (remembered on this phone) <select data-a="loc"><option value="">choose…</option><option>Wall LED</option><option>Ceiling LED 1</option><option>Ceiling LED 2</option><option>Ceiling LED 3</option><option>Ceiling LED 4</option></select></label>
       <div class="row tests" style="margin-top:8px"></div>
       <div class="row" style="margin-top:8px"><select class="fx" style="flex:1 1 120px;border-radius:12px;padding:10px;background:#222839;color:var(--text);border:0"></select><button data-a="send" data-cmd="effect" disabled>Send effect</button></div>
       <div class="row" style="margin-top:8px"><button data-a="obs" data-v="worked" disabled>Worked as expected</button><button data-a="obs" data-v="no change" disabled>No change</button><button data-a="obs" data-v="other" disabled>Something else</button></div>
       <pre class="ctllog"></pre>
     </div>`;
-  card.querySelector(".dn").textContent = device.name || "(unnamed)";
+  // Your names are stored only on this phone (localStorage), never in the published page.
+  const savedLabel = (() => { try { return localStorage.getItem("label:" + device.name); } catch { return null; } })();
+  card.querySelector(".dn").textContent = savedLabel ? `${savedLabel} (${device.name})` : (device.name || "(unnamed)");
+  if (savedLabel) { rec.location = savedLabel; const s = card.querySelector('[data-a="loc"]'); if (s) s.value = savedLabel; }
   document.getElementById("results").prepend(card);
   const out = card.querySelector("pre"), pill = card.querySelector("#v");
   const show = () => { out.textContent = JSON.stringify({ ...rec, timings: rec.timings }, null, 1); };
@@ -243,7 +244,8 @@ async function inspect(familyKey, preDevice) {
     if (rec.verdict.verdict === "pass") {
       const ctl = card.querySelector(".ctl"); ctl.hidden = false; rec.control = []; rec.stages.control = "not tested yet";
       ctl.querySelector(".tests").innerHTML = TESTS[familyKey].map(([label, cmd, args]) =>
-        `<button data-a="send" data-cmd="${cmd}" data-args='${JSON.stringify(args || [])}' disabled>${label}</button>`).join("");
+        `<button data-a="send" data-cmd="${cmd}" data-args='${JSON.stringify(args || [])}' ${rec.location ? "" : "disabled"}>${label}</button>`).join("");
+      ctl.querySelector('[data-cmd="effect"]').disabled = !rec.location;
       const [lo, hi] = RANGES[familyKey].effect;
       ctl.querySelector(".fx").innerHTML = Array.from({ length: hi - lo + 1 }, (_, i) => `<option value="${lo + i}">Effect ${lo + i}</option>`).join("");
     }
@@ -255,6 +257,8 @@ async function inspect(familyKey, preDevice) {
   card.addEventListener("change", (ev) => {
     if (ev.target.dataset.a !== "loc") return;
     rec.location = ev.target.value || null;
+    try { if (rec.location) localStorage.setItem("label:" + device.name, rec.location); } catch {}
+    card.querySelector(".dn").textContent = rec.location ? `${rec.location} (${device.name})` : device.name;
     const last = rec.control && rec.control[rec.control.length - 1];
     const waiting = !!(last && last.sent && !last.observed);
     card.querySelectorAll('[data-a="send"]').forEach(b => { b.disabled = !rec.location || waiting; });

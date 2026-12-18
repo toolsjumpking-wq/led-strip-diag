@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d12">
+<title>Strip diagnostic (read-only)</title>
+<style>
+  :root { --bg:#0b0d12; --card:#151924; --line:#262c3b; --text:#e8ecf4; --dim:#8b93a7; --ok:#3ecf8e; --bad:#ff6b6b; --warn:#f5b84a; --acc:#7c8cff; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 -apple-system, system-ui, sans-serif; background:var(--bg); color:var(--text);
+         padding:max(16px, env(safe-area-inset-top)) 16px 32px; }
+  h1 { font-size:20px; margin:4px 0 2px; } .sub { color:var(--dim); font-size:13px; margin-bottom:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px; margin:12px 0; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; }
+  button { flex:1 1 140px; border:0; border-radius:12px; padding:12px 10px; font-weight:600; font-size:14px;
+           background:#222839; color:var(--text); }
+  button.primary { background:var(--acc); color:#0b0d12; } button:disabled { opacity:.4; }
+  .pill { display:inline-block; padding:2px 8px; border-radius:99px; font-size:12px; font-weight:700; }
+  .pass { background:#123a2a; color:var(--ok); } .fail { background:#3a1717; color:var(--bad); } .na { background:#2a2a1a; color:var(--warn); }
+  pre { white-space:pre-wrap; word-break:break-all; font:12px/1.4 ui-monospace, Menlo, monospace; color:#c9d1e3; margin:6px 0 0; max-height:320px; overflow:auto; }
+  .k { color:var(--dim); } label { display:flex; gap:8px; align-items:center; color:var(--dim); font-size:13px; margin-top:8px; }
+</style>
+</head>
+<body>
+<h1>Strip diagnostic</h1>
+<div class="sub">Read-only compatibility test (T-WEB-01..05). Stages: connection, discovery, control. Control is not tested on this page. It discovers and reads only. It never writes, never
+enables notifications and never changes the lights.</div>
+
+<div class="card" id="env"><b>Browser capabilities</b><pre id="caps">checking…</pre></div>
+
+<div class="card">
+  <b>1 · Choose a strip</b>
+  <div class="sub" style="margin:4px 0 10px">Close the LED LAMP and LotusLamp X apps first: a strip accepts one connection at a time.</div>
+  <div class="row">
+    <button class="primary" data-family="leddmx">LED LAMP (LEDDMX-03)</button>
+    <button class="primary" data-family="melk">LotusLamp X (MELK-OA10)</button>
+  </div>
+</div>
+
+<div id="results"></div>
+
+<div class="card">
+  <b>3 · Report</b>
+  <div class="row" style="margin-top:8px"><button id="copy">Copy report</button><button id="share">Share report</button></div>
+  <pre id="log"></pre>
+</div>
+
+<script>
+"use strict";
+// ---- documented GATT layouts (public open-source protocol notes) ----
+const FAMILIES = {
+  leddmx: { label: "LEDDMX-03", prefix: "LEDDMX-03", service: 0xffe0, control: 0xffe1 },
+  melk:   { label: "MELK-OA10", prefix: "MELK-OA10", service: 0xfff0, control: 0xfff3 },
+};
+const OPTIONAL = [0xffe0, 0xfff0, 0x1800, 0x180a];
+const short = (uuid) => (/^0000([0-9a-f]{4})-0000-1000-8000-00805f9b34fb$/i.exec(uuid) || [])[1] || uuid;
+const hex = (dv) => [...new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength)].map(b => b.toString(16).padStart(2, "0")).join(" ");
+const ascii = (dv) => [...new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength)].map(b => b >= 32 && b < 127 ? String.fromCharCode(b) : ".").join("");
+
+const report = { started: new Date().toISOString(), userAgent: navigator.userAgent, capabilities: {}, devices: [], events: [] };
+const logEl = document.getElementById("log");
+function log(msg, data) {
+  const t = new Date().toISOString().slice(11, 23);
+  report.events.push({ t, msg, ...(data ? { data } : {}) });
+  logEl.textContent = `${t} ${msg}${data ? " " + JSON.stringify(data) : ""}\n` + logEl.textContent;
+}
+
+// Pure pass rule, exported for the Node test.
+function evaluate(familyKey, services) {
+  const fam = FAMILIES[familyKey];
+  if (!fam) return { verdict: "n/a", reason: "no family rule" };
+  const svc = services.find(s => short(s.uuid) === fam.service.toString(16).padStart(4, "0"));
+  if (!svc) return { verdict: "fail", reason: `service ${fam.service.toString(16)} not found` };
+  const ch = svc.characteristics.find(c => short(c.uuid) === fam.control.toString(16).padStart(4, "0"));
+  if (!ch) return { verdict: "fail", reason: `control characteristic ${fam.control.toString(16)} not found` };
+  const writable = ch.properties.includes("write") || ch.properties.includes("writeWithoutResponse");
+  return writable ? { verdict: "pass", reason: `discovery passed: ${short(ch.uuid)} is writable (${ch.properties.join(",")}). Control is NOT verified; no write was sent` }
+                  : { verdict: "fail", reason: `${short(ch.uuid)} has no write property` };
+}
+if (typeof module !== "undefined") module.exports = { evaluate, short };
+
+async function capabilities() {
+  const bt = navigator.bluetooth;
+  const c = {
+    webBluetooth: !!bt, secureContext: window.isSecureContext,
+    getAvailability: !!(bt && bt.getAvailability), getDevices: !!(bt && bt.getDevices),
+    watchAdvertisements: typeof BluetoothDevice !== "undefined" && "watchAdvertisements" in BluetoothDevice.prototype,
+    serviceWorker: "serviceWorker" in navigator, localStorage: (() => { try { localStorage.setItem("_t", "1"); localStorage.removeItem("_t"); return true; } catch { return false; } })(),
+    indexedDB: !!window.indexedDB, wakeLock: "wakeLock" in navigator, share: !!navigator.share,
+  };
+  try { if (c.getAvailability) c.adapterAvailable = await bt.getAvailability(); } catch (e) { c.adapterAvailable = String(e); }
+  try { if (c.getDevices) c.rememberedDevices = (await bt.getDevices()).map(d => d.name || d.id); } catch (e) { c.rememberedDevices = String(e); }
+  report.capabilities = c;
+  document.getElementById("caps").textContent = Object.entries(c).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join("\n");
+}
+
+async function inspect(familyKey) {
+  const fam = FAMILIES[familyKey];
+  if (!fam) return;
+  const options = { filters: [{ namePrefix: fam.prefix }], optionalServices: OPTIONAL };
+  let device;
+  try { device = await navigator.bluetooth.requestDevice(options); }
+  catch (e) { log("chooser closed or failed", { error: String(e) }); return; }
+  if (!(device.name || "").startsWith(fam.prefix)) { log("refused: not a registered strip family", { name: device.name }); return; }
+  const rec = { family: familyKey, name: device.name, id: device.id, services: [], timings: {}, reads: [], verdict: null,
+    stages: { selected: "pass", connection: "pending", discovery: "pending", control: "not tested (needs operator approval)" } };
+  report.devices.push(rec);
+  const card = document.createElement("div"); card.className = "card";
+  card.innerHTML = `<b>2 · ${device.name || "(unnamed)"}</b> <span class="pill na" id="v">testing…</span><pre></pre>
+    <div class="row" style="margin-top:8px"><button data-a="reconnect">Reconnect test</button><button data-a="bg">Background / lock test</button><button data-a="disc">Disconnect</button></div>
+    <label><input type="checkbox" data-a="reads" checked> read readable values (read-only)</label>`;
+  document.getElementById("results").prepend(card);
+  const out = card.querySelector("pre"), pill = card.querySelector("#v");
+  const show = () => { out.textContent = JSON.stringify({ ...rec, timings: rec.timings }, null, 1); };
+  device.addEventListener("gattserverdisconnected", () => log(`${device.name}: disconnected`, { visibility: document.visibilityState }));
+
+  async function discover() {
+    const t0 = performance.now();
+    const server = await device.gatt.connect();
+    rec.timings.connectMs = Math.round(performance.now() - t0);
+    rec.stages.connection = "pass";
+    const t1 = performance.now();
+    rec.services = [];
+    for (const s of await server.getPrimaryServices()) {
+      const entry = { uuid: s.uuid, characteristics: [] };
+      try {
+        for (const c of await s.getCharacteristics()) {
+          const p = c.properties;
+          const props = ["read", "write", "writeWithoutResponse", "notify", "indicate"].filter(k => p[k]);
+          entry.characteristics.push({ uuid: c.uuid, properties: props });
+          if (props.includes("read") && card.querySelector('[data-a="reads"]').checked) {
+            try { const v = await c.readValue(); rec.reads.push({ uuid: short(c.uuid), hex: hex(v), ascii: ascii(v) }); }
+            catch (e) { rec.reads.push({ uuid: short(c.uuid), error: String(e) }); }
+          }
+        }
+      } catch (e) { entry.error = String(e); }
+      rec.services.push(entry);
+    }
+    rec.timings.discoveryMs = Math.round(performance.now() - t1);
+    rec.verdict = evaluate(familyKey, rec.services);
+    rec.stages.discovery = rec.verdict.verdict;
+    pill.textContent = "DISCOVERY " + rec.verdict.verdict.toUpperCase(); pill.className = "pill " + (rec.verdict.verdict === "pass" ? "pass" : rec.verdict.verdict === "fail" ? "fail" : "na");
+    log(`${device.name}: ${rec.verdict.verdict}`, rec.verdict);
+    show();
+  }
+  try { await discover(); } catch (e) { rec.error = String(e); if (rec.stages.connection === "pending") rec.stages.connection = "fail"; else rec.stages.discovery = "error"; pill.textContent = "ERROR"; pill.className = "pill fail"; log(`${device.name}: error`, { error: String(e) }); show(); }
+
+  let bgTimer = null;
+  card.addEventListener("click", async (ev) => {
+    const a = ev.target.dataset.a; if (!a || a === "reads") return;
+    if (a === "disc") { clearInterval(bgTimer); device.gatt.disconnect(); log(`${device.name}: disconnect requested`); }
+    if (a === "reconnect") {   // reconnect without a new chooser = the basis for automatic reconnection
+      try { device.gatt.disconnect(); const t = performance.now(); await device.gatt.connect(); log(`${device.name}: reconnect ok`, { ms: Math.round(performance.now() - t) }); }
+      catch (e) { log(`${device.name}: reconnect failed`, { error: String(e) }); }
+    }
+    if (a === "bg") {          // read-only heartbeat: shows whether timers and BLE keep running when backgrounded or locked
+      clearInterval(bgTimer);
+      const fam = FAMILIES[familyKey]; let last = Date.now();
+      log(`${device.name}: background test started. Lock the phone or switch apps for 60 s, then return`);
+      bgTimer = setInterval(async () => {
+        const gap = Date.now() - last; last = Date.now();
+        let read = "skipped";
+        try {
+          if (device.gatt.connected && fam) {
+            const c = await (await device.gatt.getPrimaryService(fam.service)).getCharacteristic(fam.control);
+            if (c.properties.read) { await c.readValue(); read = "ok"; }
+          } else read = device.gatt.connected ? "no rule" : "not connected";
+        } catch (e) { read = "error " + e.name; }
+        log(`${device.name}: heartbeat`, { gapMs: gap, visibility: document.visibilityState, read });
+      }, 5000);
+    }
+  });
+}
+
+document.addEventListener("visibilitychange", () => log("visibility", { state: document.visibilityState }));
+window.addEventListener("pagehide", () => log("pagehide"));
+document.querySelectorAll("button[data-family]").forEach(b => b.addEventListener("click", () => inspect(b.dataset.family)));
+document.getElementById("copy").addEventListener("click", async () => {
+  const text = JSON.stringify(report, null, 1);
+  try { await navigator.clipboard.writeText(text); log("report copied"); } catch { log("clipboard blocked: use Share"); }
+});
+document.getElementById("share").addEventListener("click", async () => {
+  try { await navigator.share({ title: "Strip diagnostic report", text: JSON.stringify(report) }); } catch (e) { log("share failed", { error: String(e) }); }
+});
+if (!navigator.bluetooth) log("Web Bluetooth is not available in this browser. On iPhone, open this page in Bluefy.");
+capabilities();
+</script>
+</body>
+</html>

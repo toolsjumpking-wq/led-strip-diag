@@ -23,7 +23,7 @@
 </style>
 </head>
 <body>
-<h1>Strip diagnostic</h1>
+<h1>Strip diagnostic <span style="font-size:12px;color:var(--dim)">v2</span></h1>
 <div class="sub">Read-only compatibility test (T-WEB-01..05). Stages: connection, discovery, control. Control is not tested on this page. It discovers and reads only. It never writes, never
 enables notifications and never changes the lights.</div>
 
@@ -36,7 +36,10 @@ enables notifications and never changes the lights.</div>
     <button class="primary" data-family="leddmx">LED LAMP (LEDDMX-03)</button>
     <button class="primary" data-family="melk">LotusLamp X (MELK-OA10)</button>
   </div>
+  <div class="row" style="margin-top:8px"><button data-family="all">Show all nearby devices (if your strip is not listed)</button></div>
 </div>
+
+<div class="card" id="err" style="display:none;border-color:var(--bad)"><b style="color:var(--bad)">Error</b><pre></pre></div>
 
 <div id="results"></div>
 
@@ -53,7 +56,8 @@ const FAMILIES = {
   leddmx: { label: "LEDDMX-03", prefix: "LEDDMX-03", service: 0xffe0, control: 0xffe1 },
   melk:   { label: "MELK-OA10", prefix: "MELK-OA10", service: 0xfff0, control: 0xfff3 },
 };
-const OPTIONAL = [0xffe0, 0xfff0, 0x1800, 0x180a];
+const OPTIONAL = [0xffe0, 0xfff0];  // only the two strip services: fewer things for the browser to reject
+const familyFromServices = (svcs) => svcs.some(s => short(s.uuid) === "ffe0") ? "leddmx" : svcs.some(s => short(s.uuid) === "fff0") ? "melk" : null;
 const short = (uuid) => (/^0000([0-9a-f]{4})-0000-1000-8000-00805f9b34fb$/i.exec(uuid) || [])[1] || uuid;
 const hex = (dv) => [...new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength)].map(b => b.toString(16).padStart(2, "0")).join(" ");
 const ascii = (dv) => [...new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength)].map(b => b >= 32 && b < 127 ? String.fromCharCode(b) : ".").join("");
@@ -95,21 +99,33 @@ async function capabilities() {
   document.getElementById("caps").textContent = Object.entries(c).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join("\n");
 }
 
+function showError(text, hint) {
+  const el = document.getElementById("err"); el.style.display = "block";
+  el.querySelector("pre").textContent = text + (hint ? "\n\n" + hint : "");
+}
 async function inspect(familyKey) {
-  const fam = FAMILIES[familyKey];
-  if (!fam) return;
-  const options = { filters: [{ namePrefix: fam.prefix }], optionalServices: OPTIONAL };
+  let fam = FAMILIES[familyKey];
+  document.getElementById("err").style.display = "none";
+  const options = fam ? { filters: [{ namePrefix: fam.prefix }], optionalServices: OPTIONAL }
+                      : { acceptAllDevices: true, optionalServices: OPTIONAL };
   let device;
   try { device = await navigator.bluetooth.requestDevice(options); }
-  catch (e) { log("chooser closed or failed", { error: String(e) }); return; }
-  if (!(device.name || "").startsWith(fam.prefix)) { log("refused: not a registered strip family", { name: device.name }); return; }
+  catch (e) {
+    log("chooser closed or failed", { mode: familyKey, name: e.name, message: e.message });
+    showError(`${e.name}: ${e.message}`, e.name === "NotFoundError"
+      ? "The picker found no matching device or was cancelled. Check: strip powered on, LED LAMP / LotusLamp X apps force-closed, Bluefy allowed in Settings > Privacy & Security > Bluetooth. If the strip still does not appear, use \"Show all nearby devices\" and pick it there."
+      : "Please send me this exact text.");
+    return;
+  }
+  if (fam && !(device.name || "").startsWith(fam.prefix)) { log("refused: name does not match the chosen family", { name: device.name }); return; }
   const rec = { family: familyKey, name: device.name, id: device.id, services: [], timings: {}, reads: [], verdict: null,
     stages: { selected: "pass", connection: "pending", discovery: "pending", control: "not tested (needs operator approval)" } };
   report.devices.push(rec);
   const card = document.createElement("div"); card.className = "card";
-  card.innerHTML = `<b>2 · ${device.name || "(unnamed)"}</b> <span class="pill na" id="v">testing…</span><pre></pre>
+  card.innerHTML = `<b>2 · <span class="dn"></span></b> <span class="pill na" id="v">testing…</span><pre></pre>
     <div class="row" style="margin-top:8px"><button data-a="reconnect">Reconnect test</button><button data-a="bg">Background / lock test</button><button data-a="disc">Disconnect</button></div>
     <label><input type="checkbox" data-a="reads" checked> read readable values (read-only)</label>`;
+  card.querySelector(".dn").textContent = device.name || "(unnamed)";
   document.getElementById("results").prepend(card);
   const out = card.querySelector("pre"), pill = card.querySelector("#v");
   const show = () => { out.textContent = JSON.stringify({ ...rec, timings: rec.timings }, null, 1); };
@@ -138,6 +154,10 @@ async function inspect(familyKey) {
       rec.services.push(entry);
     }
     rec.timings.discoveryMs = Math.round(performance.now() - t1);
+    if (!fam) {   // "all nearby" mode: identify the family from the services actually found
+      familyKey = familyFromServices(rec.services); fam = FAMILIES[familyKey]; rec.family = familyKey || "unknown";
+      if (!fam) { rec.stages.discovery = "n/a: not a strip (no FFE0/FFF0 service)"; device.gatt.disconnect(); pill.textContent = "NOT A STRIP"; pill.className = "pill na"; log(`${device.name}: not a strip, disconnected`); show(); return; }
+    }
     rec.verdict = evaluate(familyKey, rec.services);
     rec.stages.discovery = rec.verdict.verdict;
     pill.textContent = "DISCOVERY " + rec.verdict.verdict.toUpperCase(); pill.className = "pill " + (rec.verdict.verdict === "pass" ? "pass" : rec.verdict.verdict === "fail" ? "fail" : "na");

@@ -23,9 +23,9 @@
 </style>
 </head>
 <body>
-<h1>Strip diagnostic <span style="font-size:12px;color:var(--dim)">v7</span></h1>
+<h1>Strip diagnostic <span style="font-size:12px;color:var(--dim)">v8</span></h1>
 <div class="sub">Compatibility test (T-WEB-01..06). Stages: A connection, B discovery, C control. Stages A and B only read.
-Stage C appears only on a LotusLamp X (MELK-OA10) card that passed discovery: it sends one documented colour command per press, after you confirm it is the wall strip. Nothing is sent automatically; notifications are never enabled.</div>
+Stage C appears on a strip card that passed discovery. It sends one documented power, colour, brightness, effect or speed command per press, after you choose which strip it is, and records what you saw. Nothing is sent automatically; notifications are never enabled.</div>
 
 <div class="card" id="env"><b>Browser capabilities</b><pre id="caps">checking…</pre></div>
 
@@ -94,13 +94,53 @@ function evaluate(familyKey, services) {
   return writable ? { verdict: "pass", reason: `discovery passed: ${short(ch.uuid)} is writable (${ch.properties.join(",")}). Control is NOT verified; no write was sent` }
                   : { verdict: "fail", reason: `${short(ch.uuid)} has no write property` };
 }
-// Stage C (operator-approved 2026-12-19): colour only, MELK-OA10 wall strip only. Documented frame 7E 07 05 03 RR GG BB 10 EF.
-function melkColourFrame(r, g, b) {
-  for (const v of [r, g, b]) if (!Number.isInteger(v) || v < 0 || v > 255) throw new Error("colour out of range");
-  return [0x7e, 0x07, 0x05, 0x03, r, g, b, 0x10, 0xef];
+// Stage C (operator-approved 2026-12-19): documented frames only (public open-source protocol notes).
+// Approved categories: power, colour, brightness, effect, speed. No setup frames (LED count, colour order, handshake).
+const BUILD = {
+  melk: {
+    powerOff:    () => [0x7e, 0x04, 0x04, 0x00, 0x00, 0x00, 0xff, 0x00, 0xef],
+    powerOnA:    () => [0x7e, 0x04, 0x04, 0x01, 0x00, 0x01, 0xff, 0x00, 0xef],
+    powerOnMelk: () => [0x7e, 0x07, 0x04, 0xff, 0x01, 0x01, 0x02, 0x01, 0xef],
+    colour:      (r, g, b) => [0x7e, 0x07, 0x05, 0x03, r, g, b, 0x10, 0xef],
+    brightness:  (p) => [0x7e, 0x04, 0x01, p, 0xff, 0xff, 0xff, 0x00, 0xef],
+    speed:       (s) => [0x7e, 0x04, 0x02, s, 0xff, 0xff, 0xff, 0x00, 0xef],
+    effect:      (n) => [0x7e, 0x05, 0x03, 0x80 + n, 0x03, 0xff, 0xff, 0x00, 0xef],
+  },
+  leddmx: {
+    powerOff:   () => [0x7b, 0xff, 0x04, 0x00, 0xff, 0xff, 0xff, 0xff, 0xbf],
+    powerOn:    () => [0x7b, 0xff, 0x04, 0x01, 0xff, 0xff, 0xff, 0xff, 0xbf],
+    colour:     (r, g, b) => [0x7b, 0xff, 0x07, r, g, b, 0x00, 0xff, 0xbf],
+    brightness: (p) => [0x7b, 0xff, 0x01, Math.floor(p * 32 / 100), p, 0x00, 0xff, 0xff, 0xbf],
+    speed:      (s) => [0x7b, 0xff, 0x02, s, 0xff, 0x00, 0xff, 0xff, 0xbf],
+    effect:     (id) => [0x7b, 0xff, 0x03, id, 0xff, 0xff, 0xff, 0xff, 0xbf],
+  },
+};
+const RANGES = { melk: { brightness: [0, 100], speed: [0, 100], effect: [0, 28] },
+                 leddmx: { brightness: [0, 100], speed: [1, 100], effect: [1, 36] } };
+const REPEAT = { leddmx: { powerOn: 2, powerOff: 2 } };   // LEDDMX power frames are sent twice (source note)
+const CAT = { powerOff: "power", powerOnA: "power", powerOnMelk: "power", powerOn: "power", colour: "colour",
+              brightness: "brightness", speed: "speed", effect: "effect" };
+function buildFrame(family, cmd, args = []) {
+  const b = BUILD[family] && BUILD[family][cmd];
+  if (!b) throw new Error(`command not approved: ${family}/${cmd}`);
+  for (const v of args) if (!Number.isInteger(v) || v < 0 || v > 255) throw new Error("value out of byte range");
+  const r = RANGES[family][cmd];
+  if (r && (args[0] < r[0] || args[0] > r[1])) throw new Error(`${cmd} out of range ${r[0]}-${r[1]}`);
+  const f = b(...args);
+  if (f[0] === 0x7e && f[1] === 0x00 && (f[2] === 0x05 || f[2] === 0x06)) throw new Error("blocked frame (reported to freeze lamps)");
+  return f;
 }
-const TEST_COLOURS = { red: [255, 0, 0], green: [0, 255, 0], blue: [0, 0, 255] };
-if (typeof module !== "undefined") module.exports = { evaluate, short, melkColourFrame, TEST_COLOURS };
+const TESTS = {
+  melk: [["Power off", "powerOff"], ["Power on (A)", "powerOnA"], ["Power on (MELK variant)", "powerOnMelk"],
+         ["Red", "colour", [255, 0, 0]], ["Green", "colour", [0, 255, 0]], ["Blue", "colour", [0, 0, 255]],
+         ["Brightness 20%", "brightness", [20]], ["Brightness 100%", "brightness", [100]],
+         ["Speed 10", "speed", [10]], ["Speed 90", "speed", [90]]],
+  leddmx: [["Power off", "powerOff"], ["Power on", "powerOn"],
+           ["Red", "colour", [255, 0, 0]], ["Green", "colour", [0, 255, 0]], ["Blue", "colour", [0, 0, 255]],
+           ["Brightness 20%", "brightness", [20]], ["Brightness 100%", "brightness", [100]],
+           ["Speed 10", "speed", [10]], ["Speed 90", "speed", [90]]],
+};
+if (typeof module !== "undefined") module.exports = { evaluate, short, buildFrame, TESTS, RANGES, REPEAT };
 
 async function capabilities() {
   const bt = navigator.bluetooth;
@@ -147,11 +187,12 @@ async function inspect(familyKey, preDevice) {
     <div class="row" style="margin-top:8px"><button data-a="reconnect">Reconnect test</button><button data-a="bg">Background / lock test</button><button data-a="disc">Disconnect</button></div>
     <label><input type="checkbox" data-a="reads" checked> read readable values (read-only)</label>
     <div class="ctl" hidden style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px">
-      <b>Stage C · colour test (wall strip only)</b>
-      <div class="sub" style="margin:4px 0 6px">One documented colour command per press. After each press, say what the strip did.</div>
-      <label><input type="checkbox" data-a="confirm"> I confirm this card is the WALL strip</label>
-      <div class="row" style="margin-top:8px"><button data-a="colour" data-c="red" disabled>Red</button><button data-a="colour" data-c="green" disabled>Green</button><button data-a="colour" data-c="blue" disabled>Blue</button></div>
-      <div class="row" style="margin-top:8px"><button data-a="obs" data-v="changed" disabled>Strip changed to that colour</button><button data-a="obs" data-v="no change" disabled>No change</button></div>
+      <b>Stage C · control test</b>
+      <div class="sub" style="margin:4px 0 6px">One documented command per press. After each press, record what the strip did; the next press unlocks after that. Speed only shows while an effect runs: send an effect first.</div>
+      <label>Which strip is this? <select data-a="loc"><option value="">choose…</option><option>Wall</option><option>Ceiling 1</option><option>Ceiling 2</option><option>Ceiling 3</option><option>Ceiling 4</option></select></label>
+      <div class="row tests" style="margin-top:8px"></div>
+      <div class="row" style="margin-top:8px"><select class="fx" style="flex:1 1 120px;border-radius:12px;padding:10px;background:#222839;color:var(--text);border:0"></select><button data-a="send" data-cmd="effect" disabled>Send effect</button></div>
+      <div class="row" style="margin-top:8px"><button data-a="obs" data-v="worked" disabled>Worked as expected</button><button data-a="obs" data-v="no change" disabled>No change</button><button data-a="obs" data-v="other" disabled>Something else</button></div>
       <pre class="ctllog"></pre>
     </div>`;
   card.querySelector(".dn").textContent = device.name || "(unnamed)";
@@ -199,43 +240,68 @@ async function inspect(familyKey, preDevice) {
     rec.stages.discovery = rec.verdict.verdict;
     pill.textContent = "DISCOVERY " + rec.verdict.verdict.toUpperCase(); pill.className = "pill " + (rec.verdict.verdict === "pass" ? "pass" : rec.verdict.verdict === "fail" ? "fail" : "na");
     log(`${device.name}: ${rec.verdict.verdict}`, rec.verdict);
-    if (familyKey === "melk" && rec.verdict.verdict === "pass") { card.querySelector(".ctl").hidden = false; rec.control = []; rec.stages.control = "not tested yet"; }
+    if (rec.verdict.verdict === "pass") {
+      const ctl = card.querySelector(".ctl"); ctl.hidden = false; rec.control = []; rec.stages.control = "not tested yet";
+      ctl.querySelector(".tests").innerHTML = TESTS[familyKey].map(([label, cmd, args]) =>
+        `<button data-a="send" data-cmd="${cmd}" data-args='${JSON.stringify(args || [])}' disabled>${label}</button>`).join("");
+      const [lo, hi] = RANGES[familyKey].effect;
+      ctl.querySelector(".fx").innerHTML = Array.from({ length: hi - lo + 1 }, (_, i) => `<option value="${lo + i}">Effect ${lo + i}</option>`).join("");
+    }
     show();
   }
   try { await discover(); } catch (e) { rec.error = errText(e); if (rec.stages.connection === "pending") rec.stages.connection = "fail"; else rec.stages.discovery = "error"; pill.textContent = "ERROR"; pill.className = "pill fail"; log(`${device.name}: error`, { error: String(e) }); show(); }
 
   let bgTimer = null;
+  card.addEventListener("change", (ev) => {
+    if (ev.target.dataset.a !== "loc") return;
+    rec.location = ev.target.value || null;
+    const last = rec.control && rec.control[rec.control.length - 1];
+    const waiting = !!(last && last.sent && !last.observed);
+    card.querySelectorAll('[data-a="send"]').forEach(b => { b.disabled = !rec.location || waiting; });
+    log(`${device.name}: location set`, { location: rec.location }); show();
+  });
   card.addEventListener("click", async (ev) => {
     const a = ev.target.dataset.a; if (!a || a === "reads") return;
-    const colourBtns = card.querySelectorAll('[data-a="colour"]'), obsBtns = card.querySelectorAll('[data-a="obs"]');
+    const sendBtns = card.querySelectorAll('[data-a="send"]'), obsBtns = card.querySelectorAll('[data-a="obs"]');
     const setDisabled = (list, v) => list.forEach(b => { b.disabled = v; });
     const ctlLog = (msg) => { card.querySelector(".ctllog").textContent = msg + "\n" + card.querySelector(".ctllog").textContent; };
-    if (a === "confirm") { const pending = rec.control && rec.control.length && !rec.control[rec.control.length - 1].observed; setDisabled(colourBtns, !ev.target.checked || pending); rec.wallConfirmed = ev.target.checked; return; }
-    if (a === "colour") {
-      if (familyKey !== "melk" || !rec.wallConfirmed || rec.verdict?.verdict !== "pass") return;
-      const name = ev.target.dataset.c, [r, g, b] = TEST_COLOURS[name], frame = melkColourFrame(r, g, b);
-      const entry = { t: new Date().toISOString(), colour: name, frameHex: frame.map(x => x.toString(16).padStart(2, "0")).join(" ") };
-      setDisabled(colourBtns, true);
+    const pending = () => !!(rec.control && rec.control.length && rec.control[rec.control.length - 1].sent && !rec.control[rec.control.length - 1].observed);
+    if (a === "loc") return;   // handled by the change listener
+    if (a === "send") {
+      if (!rec.location || pending() || rec.verdict?.verdict !== "pass") return;
+      const cmd = ev.target.dataset.cmd;
+      const args = cmd === "effect" ? [Number(card.querySelector(".fx").value)] : JSON.parse(ev.target.dataset.args || "[]");
+      const entry = { t: new Date().toISOString(), location: rec.location, family: familyKey, label: ev.target.textContent, cmd, cat: CAT[cmd], args };
+      setDisabled(sendBtns, true);
       try {
+        const frame = buildFrame(familyKey, cmd, args), repeats = (REPEAT[familyKey] || {})[cmd] || 1;
+        entry.frameHex = frame.map(x => x.toString(16).padStart(2, "0")).join(" "); entry.repeats = repeats;
         if (!device.gatt.connected) await device.gatt.connect();
         let c = ctlChar;
-        if (!c || short(c.uuid) !== "fff3") c = await (await device.gatt.getPrimaryService(UUID16(0xfff0))).getCharacteristic(UUID16(0xfff3));
+        if (!c) c = await (await device.gatt.getPrimaryService(UUID16(fam.service))).getCharacteristic(UUID16(fam.control));
         const data = new Uint8Array(frame);
-        if (c.properties.writeWithoutResponse && c.writeValueWithoutResponse) { await c.writeValueWithoutResponse(data); entry.method = "writeWithoutResponse"; }
-        else if (c.writeValueWithResponse) { await c.writeValueWithResponse(data); entry.method = "writeWithResponse"; }
-        else { await c.writeValue(data); entry.method = "writeValue"; }
-        entry.sent = true; ctlLog(`sent ${name}: ${entry.frameHex} (${entry.method}). What did the strip do?`);
+        for (let i = 0; i < repeats; i++) {
+          if (i) await new Promise(r => setTimeout(r, 150));
+          if (c.properties.writeWithoutResponse && c.writeValueWithoutResponse) { await c.writeValueWithoutResponse(data); entry.method = "writeWithoutResponse"; }
+          else if (c.writeValueWithResponse) { await c.writeValueWithResponse(data); entry.method = "writeWithResponse"; }
+          else { await c.writeValue(data); entry.method = "writeValue"; }
+        }
+        entry.sent = true; ctlLog(`sent ${entry.label}: ${entry.frameHex}${repeats > 1 ? " ×" + repeats : ""}. What did the strip do?`);
         setDisabled(obsBtns, false);
-      } catch (e) { entry.sent = false; entry.error = errText(e); ctlLog(`send failed: ${entry.error}`); setDisabled(colourBtns, false); }
+      } catch (e) { entry.sent = false; entry.error = errText(e); ctlLog(`send failed: ${entry.error}`); setDisabled(sendBtns, false); }
       rec.control.push(entry); log(`${device.name}: control`, entry); show(); return;
     }
     if (a === "obs") {
-      const last = rec.control && rec.control[rec.control.length - 1]; if (!last || last.observed) return;
+      const last = rec.control && rec.control[rec.control.length - 1]; if (!last || !last.sent || last.observed) return;
       last.observed = ev.target.dataset.v;
-      const changed = rec.control.filter(x => x.observed === "changed").length;
-      rec.stages.control = changed ? `pass (operator saw ${changed} colour change(s))` : "fail (no visible change)";
-      ctlLog(`operator: ${last.observed}`); log(`${device.name}: operator observation`, { colour: last.colour, observed: last.observed });
-      setDisabled(obsBtns, true); setDisabled(colourBtns, !rec.wallConfirmed); show(); return;
+      const summary = {};
+      for (const cat of ["power", "colour", "brightness", "effect", "speed"]) {
+        const tried = rec.control.filter(x => x.cat === cat && x.observed);
+        summary[cat] = !tried.length ? "untested" : tried.some(x => x.observed === "worked") ? "WORKED" : "not working";
+      }
+      rec.stages.control = summary;
+      ctlLog(`operator: ${last.observed}`); log(`${device.name}: operator observation`, { label: last.label, observed: last.observed });
+      setDisabled(obsBtns, true); setDisabled(sendBtns, !rec.location); show(); return;
     }
     if (a === "disc") { clearInterval(bgTimer); device.gatt.disconnect(); log(`${device.name}: disconnect requested`); }
     if (a === "reconnect") {   // reconnect without a new chooser = the basis for automatic reconnection

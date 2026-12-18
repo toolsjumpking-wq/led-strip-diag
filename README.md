@@ -5,7 +5,8 @@ in the Bluefy browser on iOS. It makes no network requests.
 
 - **Stage A, connection; stage B, discovery:** read-only. It lists GATT services and characteristics and reads
   values marked readable.
-- **Stage C, control:** offered only on a MELK-OA10 card that passed discovery, after the user confirms the strip.
-  - It sends one documented colour frame per button press (`7E 07 05 03 RR GG BB 10 EF`: red, green, blue) and
-    asks the user to record what the strip did.
-  - No other commands are sent, and notifications are never enabled.
+- **Stage C, control:** offered on a strip card that passed discovery, after the user selects which strip it is.
+  - Each press sends one documented frame: power, colour, brightness, built-in effect or speed (public
+    open-source protocol notes). The user then records what the strip did.
+  - Setup frames (LED count, colour order, handshake) and frames reported to freeze lamps are never sent.
+  - Notifications are never enabled.

@@ -23,7 +23,7 @@
 </style>
 </head>
 <body>
-<h1>Strip diagnostic <span style="font-size:12px;color:var(--dim)">v10</span></h1>
+<h1>Strip diagnostic <span style="font-size:12px;color:var(--dim)">v11</span></h1>
 <div class="sub">Compatibility test (T-WEB-01..06). Stages: A connection, B discovery, C control. Stages A and B only read.
 Stage C appears on a strip card that passed discovery. It sends one documented power, colour, brightness, effect or speed command per press, after you choose which strip it is, and records what you saw. Nothing is sent automatically; notifications are never enabled.</div>
 
@@ -204,7 +204,7 @@ async function inspect(familyKey, preDevice) {
     <div class="ctl" hidden style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px">
       <b>Stage C · control test</b>
       <div class="sub" style="margin:4px 0 6px">One documented command per press. After each press, record what the strip did; the next press unlocks after that. No 100% brightness test. Flashing effects (⚡) stay hidden unless you tick <i>show flashing</i>. Speed unlocks after an effect has worked: use a moving effect. If anything flashes quickly, press Power off.</div>
-      <label>Name (remembered on this phone) <select data-a="loc"><option value="">choose…</option><option>Wall Strip</option><option>Ceiling Strip 1</option><option>Ceiling Strip 2</option><option>Ceiling Strip 3</option><option>Ceiling Strip 4</option></select></label>
+      <label>Name (remembered on this phone) <select data-a="loc"><option value="">choose…</option><option>Wall Light</option><option>Ceiling Light 1</option><option>Ceiling Light 2</option><option>Ceiling Light 3</option><option>Ceiling Light 4</option></select></label>
       <div class="row tests" style="margin-top:8px"></div>
       <div class="row" style="margin-top:8px"><select class="fxlist" data-a="fxlist" style="flex:1 1 120px;border-radius:12px;padding:10px;background:#222839;color:var(--text);border:0"></select><label><input type="checkbox" data-a="fxflash"> show flashing</label></div>
       <div class="row" style="margin-top:8px"><select class="fx" style="flex:1 1 120px;border-radius:12px;padding:10px;background:#222839;color:var(--text);border:0"></select><button data-a="send" class="fxsend" data-cmd="effect" disabled>Send effect</button></div>
@@ -213,7 +213,7 @@ async function inspect(familyKey, preDevice) {
       <pre class="ctllog"></pre>
     </div>`;
   // Your names are stored only on this phone (localStorage), never in the published page.
-  const savedLabel = (() => { try { const v = localStorage.getItem("label:" + device.name); return v && v.replace(" LED", " Strip"); } catch { return null; } })();
+  const savedLabel = (() => { try { const v = localStorage.getItem("label:" + device.name); return v && v.replace(/ (LED|Strip)\b/, " Light"); } catch { return null; } })();
   card.querySelector(".dn").textContent = savedLabel ? `${savedLabel} (${device.name})` : (device.name || "(unnamed)");
   if (savedLabel) { rec.location = savedLabel; const s = card.querySelector('[data-a="loc"]'); if (s) s.value = savedLabel; }
   document.getElementById("results").prepend(card);

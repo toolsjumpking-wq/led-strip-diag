@@ -23,7 +23,7 @@
 </style>
 </head>
 <body>
-<h1>Strip diagnostic <span style="font-size:12px;color:var(--dim)">v2</span></h1>
+<h1>Strip diagnostic <span style="font-size:12px;color:var(--dim)">v3</span></h1>
 <div class="sub">Read-only compatibility test (T-WEB-01..05). Stages: connection, discovery, control. Control is not tested on this page. It discovers and reads only. It never writes, never
 enables notifications and never changes the lights.</div>
 
@@ -37,6 +37,7 @@ enables notifications and never changes the lights.</div>
     <button class="primary" data-family="melk">LotusLamp X (MELK-OA10)</button>
   </div>
   <div class="row" style="margin-top:8px"><button data-family="all">Show all nearby devices (if your strip is not listed)</button></div>
+  <div class="row" style="margin-top:8px"><button data-family="pickeronly">Picker test only (connects to nothing)</button></div>
 </div>
 
 <div class="card" id="err" style="display:none;border-color:var(--bad)"><b style="color:var(--bad)">Error</b><pre></pre></div>
@@ -56,7 +57,13 @@ const FAMILIES = {
   leddmx: { label: "LEDDMX-03", prefix: "LEDDMX-03", service: 0xffe0, control: 0xffe1 },
   melk:   { label: "MELK-OA10", prefix: "MELK-OA10", service: 0xfff0, control: 0xfff3 },
 };
-const OPTIONAL = [0xffe0, 0xfff0];  // only the two strip services: fewer things for the browser to reject
+const UUID16 = (n) => `0000${n.toString(16).padStart(4, "0")}-0000-1000-8000-00805f9b34fb`;  // full form: some browsers reject short numbers
+const OPTIONAL = [UUID16(0xffe0), UUID16(0xfff0)];
+function errText(e) {   // Bluefy may reject with a non-Error value: show everything we can
+  if (e && (e.name || e.message)) return `${e.name}: ${e.message}`;
+  let j; try { j = JSON.stringify(e); } catch { j = "(not serialisable)"; }
+  return `non-standard error | type=${typeof e} | text=${String(e)} | json=${j}`;
+}  // only the two strip services: fewer things for the browser to reject
 const familyFromServices = (svcs) => svcs.some(s => short(s.uuid) === "ffe0") ? "leddmx" : svcs.some(s => short(s.uuid) === "fff0") ? "melk" : null;
 const short = (uuid) => (/^0000([0-9a-f]{4})-0000-1000-8000-00805f9b34fb$/i.exec(uuid) || [])[1] || uuid;
 const hex = (dv) => [...new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength)].map(b => b.toString(16).padStart(2, "0")).join(" ");
@@ -106,17 +113,20 @@ function showError(text, hint) {
 async function inspect(familyKey) {
   let fam = FAMILIES[familyKey];
   document.getElementById("err").style.display = "none";
-  const options = fam ? { filters: [{ namePrefix: fam.prefix }], optionalServices: OPTIONAL }
+  const options = familyKey === "pickeronly" ? { acceptAllDevices: true }
+                : fam ? { filters: [{ namePrefix: fam.prefix }], optionalServices: OPTIONAL }
                       : { acceptAllDevices: true, optionalServices: OPTIONAL };
+  log("opening picker", { mode: familyKey, options });
   let device;
   try { device = await navigator.bluetooth.requestDevice(options); }
   catch (e) {
-    log("chooser closed or failed", { mode: familyKey, name: e.name, message: e.message });
-    showError(`${e.name}: ${e.message}`, e.name === "NotFoundError"
+    log("chooser closed or failed", { mode: familyKey, error: errText(e) });
+    showError(`[${familyKey}] ${errText(e)}`, e && e.name === "NotFoundError"
       ? "The picker found no matching device or was cancelled. Check: strip powered on, LED LAMP / LotusLamp X apps force-closed, Bluefy allowed in Settings > Privacy & Security > Bluetooth. If the strip still does not appear, use \"Show all nearby devices\" and pick it there."
       : "Please send me this exact text.");
     return;
   }
+  if (familyKey === "pickeronly") { log("picker works", { picked: device.name || "(unnamed)" }); showError(`Picker works. You picked: ${device.name || "(unnamed)"}`, "Nothing was connected. Now try the strip buttons again."); return; }
   if (fam && !(device.name || "").startsWith(fam.prefix)) { log("refused: name does not match the chosen family", { name: device.name }); return; }
   const rec = { family: familyKey, name: device.name, id: device.id, services: [], timings: {}, reads: [], verdict: null,
     stages: { selected: "pass", connection: "pending", discovery: "pending", control: "not tested (needs operator approval)" } };
@@ -164,7 +174,7 @@ async function inspect(familyKey) {
     log(`${device.name}: ${rec.verdict.verdict}`, rec.verdict);
     show();
   }
-  try { await discover(); } catch (e) { rec.error = String(e); if (rec.stages.connection === "pending") rec.stages.connection = "fail"; else rec.stages.discovery = "error"; pill.textContent = "ERROR"; pill.className = "pill fail"; log(`${device.name}: error`, { error: String(e) }); show(); }
+  try { await discover(); } catch (e) { rec.error = errText(e); if (rec.stages.connection === "pending") rec.stages.connection = "fail"; else rec.stages.discovery = "error"; pill.textContent = "ERROR"; pill.className = "pill fail"; log(`${device.name}: error`, { error: String(e) }); show(); }
 
   let bgTimer = null;
   card.addEventListener("click", async (ev) => {
@@ -183,7 +193,7 @@ async function inspect(familyKey) {
         let read = "skipped";
         try {
           if (device.gatt.connected && fam) {
-            const c = await (await device.gatt.getPrimaryService(fam.service)).getCharacteristic(fam.control);
+            const c = await (await device.gatt.getPrimaryService(UUID16(fam.service))).getCharacteristic(UUID16(fam.control));
             if (c.properties.read) { await c.readValue(); read = "ok"; }
           } else read = device.gatt.connected ? "no rule" : "not connected";
         } catch (e) { read = "error " + e.name; }

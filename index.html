@@ -23,7 +23,7 @@
 </style>
 </head>
 <body>
-<h1>Strip diagnostic <span style="font-size:12px;color:var(--dim)">v9</span></h1>
+<h1>Strip diagnostic <span style="font-size:12px;color:var(--dim)">v10</span></h1>
 <div class="sub">Compatibility test (T-WEB-01..06). Stages: A connection, B discovery, C control. Stages A and B only read.
 Stage C appears on a strip card that passed discovery. It sends one documented power, colour, brightness, effect or speed command per press, after you choose which strip it is, and records what you saw. Nothing is sent automatically; notifications are never enabled.</div>
 
@@ -95,6 +95,7 @@ function evaluate(familyKey, services) {
                   : { verdict: "fail", reason: `${short(ch.uuid)} has no write property` };
 }
 // Stage C (operator-approved 2026-12-19): documented frames only (public open-source protocol notes).
+/*EFFECTS-BEGIN*/const EFFECTS = {"melk":{"classic":[[0,"Static Red",0],[1,"Static Blue",0],[2,"Static Green",0],[3,"Static Cyan",0],[4,"Static Yellow",0],[5,"Static Purple",0],[6,"Static White",0],[7,"Three Color Jumping Change",1],[8,"Seven Color Jumping Change",1],[9,"Three Color Cross Fade",0],[10,"Seven Color Cross Fade",0],[11,"Red Gradual Change",0],[12,"Green Gradual Change",0],[13,"Blue Gradual Change",0],[14,"Yellow Gradual Change",0],[15,"Cyan Gradual Change",0],[16,"Purple Gradual Change",0],[17,"White Gradual Change",0],[18,"Red Green Cross Fade",0],[19,"Red Blue Cross Fade",0],[20,"Green Blue Cross Fade",0],[21,"Seven Color Strobe Flash",1],[22,"Red Strobe Flash",1],[23,"Green Strobe Flash",1],[24,"Blue Strobe Flash",1],[25,"Yellow Strobe Flash",1],[26,"Cyan Strobe Flash",1],[27,"Purple Strobe Flash",1],[28,"White Strobe Flash",1]],"symphony":[[0,"Auto Play",0],[1,"Magic Forward",0],[2,"Magic Back",0],[3,"7-Color Trans",0],[4,"7-Color Trans Back",0],[5,"R-G-B Trans",0],[6,"R-G-B Trans Back",0],[7,"Y-C-P Trans",0],[8,"Y-C-P Trans Back",0],[9,"6-Color to Red",0],[10,"6-Color to Red Back",0],[11,"6-Color to Green",0],[12,"6-Color to Green Back",0],[13,"6-Color to Blue",0],[14,"6-Color to Blue Back",0],[15,"6-Color to Cyan",0],[16,"6-Color to Cyan Back",0],[17,"6-Color to Yellow",0],[18,"6-Color to Yellow Back",0],[19,"6-Color to Purple",0],[20,"6-Color to Purple Back",0],[21,"6-Color to White",0],[22,"6-Color to White Back",0],[23,"7-Color Tail",0],[24,"7-Color Tail Back",0],[25,"Red Tail",0],[26,"Red Tail Back",0],[27,"Green Tail",0],[28,"Green Tail Back",0],[29,"Blue Tail",0],[30,"Blue Tail Back",0],[31,"Yellow Tail",0],[32,"Yellow Tail Back",0],[33,"Cyan Tail",0],[34,"Cyan Tail Back",0],[35,"Purple Tail",0],[36,"Purple Tail Back",0],[37,"White Tail",0],[38,"White Tail Back",0],[39,"7-Color Water",0],[40,"7-Color Water Back",0],[41,"R-G-B Water",0],[42,"R-G-B Water Back",0],[43,"Y-C-P Water",0],[44,"Y-C-P Water Back",0],[45,"R-G Water",0],[46,"R-G Water Back",0],[47,"G-B Water",0],[48,"G-B Water Back",0],[49,"Y-B Water",0],[50,"Y-B Water Back",0],[51,"Y-C Water",0],[52,"Y-C Water Back",0],[53,"C-P Water",0],[54,"C-P Water Back",0],[55,"White Water",0],[56,"White Water Back",0],[57,"7-Color Close",0],[58,"7-Color Open",0],[59,"R-G-B Close",0],[60,"R-G-B Open",0],[61,"Y-C-P Close",0],[62,"Y-C-P Open",0],[63,"Red Close",0],[64,"Red Open",0],[65,"Green Close",0],[66,"Green Open",0],[67,"Blue Close",0],[68,"Blue Open",0],[69,"Yellow Close",0],[70,"Yellow Open",0],[71,"Cyan Close",0],[72,"Cyan Open",0],[73,"Purple Close",0],[74,"Purple Open",0],[75,"White Close",0],[76,"White Open",0],[77,"7-Color Race",0],[78,"7-Color Race Back",0],[79,"R-G-B Race",0],[80,"R-G-B Race Back",0],[81,"Y-C-P Race",0],[82,"Y-C-P Race Back",0],[83,"7-Color Wave",0],[84,"7-Color Wave Back",0],[85,"R-G-B Wave",0],[86,"R-G-B Wave Back",0],[87,"Y-C-P Wave",0],[88,"Y-C-P Wave Back",0],[89,"Red Running",0],[90,"Red Run Back",0],[91,"Green Running",0],[92,"Green Run Back",0],[93,"Blue Running",0],[94,"Blue Run Back",0],[95,"Yellow Running",0],[96,"Yellow Run Back",0],[97,"Cyan Running",0],[98,"Cyan Run Back",0],[99,"Purple Running",0],[100,"Purple Run Back",0],[101,"White Running",0],[102,"White Run Back",0],[103,"7-Color Running",0],[104,"7-Color Run Back",0],[105,"R-G-B Running",0],[106,"R-G-B Run Back",0],[107,"Y-C-P Running",0],[108,"Y-C-P Run Back",0],[109,"B-P-C-Y Running",0],[110,"B-P-C-Y Run Back",0],[111,"B-G-C-Y Running",0],[112,"B-G-C-Y Run Back",0],[113,"Red-Dot in White Running",0],[114,"Red-Dot in White Run Back",0],[115,"Green-Dot in Red Running",0],[116,"Green-Dot in Red Run Back",0],[117,"Blue-Dot in Green Running",0],[118,"Blue-Dot in Green Run Back",0],[119,"Yellow-Dot in Blue Running",0],[120,"Yellow-Dot in Blue Run Back",0],[121,"Cyan-Dot in Yellow Running",0],[122,"Cyan-Dot in Yellow Run Back",0],[123,"Purple-Dot in Cyan Running",0],[124,"Purple-Dot in Cyan Run Back",0],[125,"White-Dot in Purple Running",0],[126,"White-Dot in Purple Run Back",0],[127,"White-Dot in Red Running",0],[128,"White-Dot in Red Run Back",0],[129,"7-Color in Red Running",0],[130,"7-Color in Red Run Back",0],[131,"7-Color in Green Running",0],[132,"7-Color in Green Run Back",0],[133,"7-Color in Blue Running",0],[134,"7-Color in Blue Run Back",0],[135,"7-Color in Yellow Running",0],[136,"7-Color in Yellow Run Back",0],[137,"7-Color in Cyan Running",0],[138,"7-Color in Cyan Run Back",0],[139,"7-Color in Purple Running",0],[140,"7-Color in Purple Run Back",0],[141,"7-Color in White Running",0],[142,"7-Color in White Run Back",0],[143,"W-R-W Flow",0],[144,"W-R-W Flow Back",0],[145,"W-G-W Flow",0],[146,"W-G-W Flow Back",0],[147,"W-B-W Flow",0],[148,"W-B-W Flow Back",0],[149,"W-Y-W Flow",0],[150,"W-Y-W Flow Back",0],[151,"W-C-W Flow",0],[152,"W-C-W Flow Back",0],[153,"W-P-W Flow",0],[154,"W-P-W Flow Back",0],[155,"R-W-R Flow",0],[156,"R-W-R Flow Back",0],[157,"G-W-G Flow",0],[158,"G-W-G Flow Back",0],[159,"B-W-B Flow",0],[160,"B-W-B Flow Back",0],[161,"Y-W-Y Flow",0],[162,"Y-W-Y Flow Back",0],[163,"C-W-C Flow",0],[164,"C-W-C Flow Back",0],[165,"P-W-P Flow",0],[166,"P-W-P Flow Back",0],[167,"Green-Dot in Blue Running",0],[168,"Green-Dot in Blue Run Back",0],[169,"Green-Dot in Red Running",0],[170,"Green-Dot in Red Run Back",0],[171,"Red-Dot in Blue Running",0],[172,"Red-Dot in Blue Run Back",0],[173,"Cyan-Dot in Yellow Running",0],[174,"Cyan-Dot in Yellow Run Back",0],[175,"Yellow-Dot in Purple Running",0],[176,"Yellow-Dot in Purple Run Back",0],[177,"White-Dot in Yelllow Running",0],[178,"White-Dot in Yelllow Run Back",0],[179,"Yellow-Dot in White Running",0],[180,"Yellow-Dot in White Run Back",0],[181,"7-Color Flush",0],[182,"7-Color Flush Back",0],[183,"R-G-B Flush",0],[184,"R-G-B Flush Back",0],[185,"Y-C-P Flush",0],[186,"Y-C-P Flush Back",0],[187,"7-Color Flush Close",0],[188,"7-Color Flush Open",0],[189,"R-G-B Flush Close",0],[190,"R-G-B Flush Open",0],[191,"Y-C-P Flush Close",0],[192,"Y-C-P Flush Open",0],[193,"7-Color Jump",1],[194,"R-G-B Jump",1],[195,"Y-C-P Jump",1],[196,"7-Color Strobe",1],[197,"R-G-B Strobe",1],[198,"Y-C-P Strobe",1],[199,"7-Color Gradual",0],[200,"R-Y Gradual",0],[201,"R-P Gradual",0],[202,"G-C Gradual",0],[203,"G-Y Gradual",0],[204,"B-P Gradual",0],[205,"Red Marquee",0],[206,"Green Marquee",0],[207,"Blue Marquee",0],[208,"Yellow Marquee",0],[209,"Cyan Marquee",0],[210,"Purple Marquee",0],[211,"White Marquee",0],[212,"7-Color Energy",0]],"scenes":[[1,"Sunrise",0],[2,"Sunset",0],[3,"Birthday",0],[4,"Candlelight",0],[5,"Fireworks",0],[6,"Party",0],[7,"Datiny",0],[8,"Starry sky",0],[9,"Romantic",0],[10,"Disco",0],[11,"Rainbow",0],[12,"Movie",0],[13,"Christmas",0],[14,"Flowing",0],[15,"Sleeping",0],[16,"Ocean",0],[17,"Forest",0],[18,"Reading",0],[19,"Working",0],[20,"Dazzle",0],[21,"Gentle",0],[22,"Wedding",0],[23,"Snow",0],[24,"Fire",0],[25,"Lightning",1],[26,"Valentine's Day",0],[27,"Hallowmas",0],[28,"Warnning",0]]},"leddmx":{"effects":[[1,"Forward Dreaming",0],[2,"Backward Dreaming",0],[3,"Forward 7 Colors",0],[4,"Backward 7 Colors",0],[5,"Forward RD/GN/BU",0],[6,"Backward RD/GN/BU",0],[7,"Forward YE/CN/VT",0],[8,"Backward YE/CN/VT",0],[9,"Forward 6 Colors RD",0],[10,"Backward 6 Colors RD",0],[11,"Forward 6 Colors GN",0],[12,"Backward 6 Colors GN",0],[13,"Forward 6 Colors BU",0],[14,"Backward 6 Colors BU",0],[15,"Forward 6 Colors CN",0],[16,"Backward 6 Colors CN",0],[17,"Forward 6 Colors YE",0],[18,"Backward 6 Colors YE",0],[19,"Forward 6 Colors VT",0],[20,"Backward 6 Colors VT",0],[21,"Forward 6 Colors WH",0],[22,"Backward 6 Colors WH",0],[23,"Forward Trailing 7 Colors",0],[24,"Backward Trailing 7 Colors",0],[25,"Forward Trailing RD",0],[26,"Backward Trailing RD",0],[27,"Forward Trailing GN",0],[28,"Backward Trailing GN",0],[29,"Forward Trailing BU",0],[30,"Backward Trailing BU",0],[31,"Forward Trailing YE",0],[32,"Backward Trailing YE",0],[33,"Forward Trailing CN",0],[34,"Backward Trailing CN",0],[35,"Forward Trailing VT",0],[36,"Backward Trailing VT",0],[37,"Forward Trailing WH",0],[38,"Backward Trailing WH",0],[39,"Forward Streaming 7 Colors",0],[40,"Backward Streaming 7 Colors",0],[41,"Forward Streaming RD/GN/BU",0],[42,"Backward Streaming RD/GN/BU",0],[43,"Forward Streaming YE/CN/VT",0],[44,"Backward Streaming YE/CN/VT",0],[45,"Forward Streaming RD/GN",0],[46,"Backward Streaming RD/GN",0],[47,"Forward Streaming GN/BU",0],[48,"Backward Streaming GN/BU",0],[49,"Forward Streaming YE/BU",0],[50,"Backward Streaming YE/BU",0],[51,"Forward Streaming YE/CN",0],[52,"Backward Streaming YE/CN",0],[53,"Forward Streaming CN/VT",0],[54,"Backward Streaming CN/VT",0],[55,"Forward Streaming BK/WH",0],[56,"Backward Streaming BK/WH",0],[57,"Open Curtain 7 Colors",0],[58,"Close Curtain 7 Colors",0],[59,"Open Curtain RD/GN/BU",0],[60,"Close Curtain RD/GN/BU",0],[61,"Open Curtain YE/CN/VT",0],[62,"Close Curtain YE/CN/VT",0],[63,"Forward Follow Spot 7 Colors",0],[64,"Backward Follow Spot 7 Colors",0],[65,"Forward Follow Spot RD/GN/BU",0],[66,"Backward Follow Spot RD/GN/BU",0],[67,"Forward Follow Spot YE/CN/VT",0],[68,"Backward Follow Spot YE/CN/VT",0],[69,"Forward Flutter 7 Colors",0],[70,"Backward Flutter 7 Colors",0],[71,"Forward Flutter RD/GN/BU",0],[72,"Backward Flutter RD/GN/BU",0],[73,"Forward Flutter BU/YE/CN",0],[74,"Backward Flutter BU/YE/CN",0],[75,"Forward Flutter CN/VT/WH",0],[76,"Backward Flutter CN/VT/WH",0],[77,"Hop 7 Colors",1],[78,"Hop RD/GN/BU",1],[79,"Hop YE/CN/VT",1],[80,"Strobe White",1],[81,"Forward Horse Race 7 Colors",0],[82,"Backward Horse Race 7 Colors",0],[83,"Forward Horse Race RD/GN/BU",0],[84,"Backward Horse Race RD/GN/BU",0],[85,"Forward Horse Race YE/CN/VT",0],[86,"Backward Horse Race YE/CN/VT",0],[87,"Forward Horse Race YE",0],[88,"Backward Horse Race YE",0],[89,"Forward Horse Race CN",0],[90,"Backward Horse Race CN",0],[91,"Forward Horse Race VT",0],[92,"Backward Horse Race VT",0],[93,"Forward Horse Race WH",0],[94,"Backward Horse Race WH",0],[95,"Forward Run 7 Colors",0],[96,"Backward Run 7 Colors",0],[97,"Forward Run RD",0],[98,"Backward Run RD",0],[99,"Forward Run GN",0],[100,"Backward Run GN",0],[101,"Forward Run BU",0],[102,"Backward Run BU",0],[103,"Forward Run YE",0],[104,"Backward Run YE",0],[105,"Forward Run CN",0],[106,"Backward Run CN",0],[107,"Forward Run VT",0],[108,"Backward Run VT",0],[109,"Forward Run WH",0],[110,"Backward Run WH",0],[111,"Forward Run RD/GN",0],[112,"Backward Run RD/GN",0],[113,"Forward Run GN/BU",0],[114,"Backward Run GN/BU",0],[115,"Forward Run BU/YE",0],[116,"Backward Run BU/YE",0],[117,"Forward Run YE/CN",0],[118,"Backward Run YE/CN",0],[119,"Forward Run CN/VT",0],[120,"Backward Run CN/VT",0],[121,"Forward Run VT/WH",0],[122,"Backward Run VT/WH",0],[123,"Forward Flow 7 Colors",0],[124,"Backward Flow 7 Colors",0],[125,"Forward Flow RD/GN/RD",0],[126,"Backward Flow RD/GN/RD",0],[127,"Forward Flow BU/GN/BU",0],[128,"Backward Flow BU/GN/BU",0],[129,"Forward Flow YE/GN/YE",0],[130,"Backward Flow YE/GN/YE",0],[131,"Forward Flow YE/CN/YE",0],[132,"Backward Flow YE/CN/YE",0],[133,"Forward Flow VT/CN/VT",0],[134,"Backward Flow VT/CN/VT",0],[135,"Forward Flow WH/VT/WH",0],[136,"Backward Flow WH/VT/WH",0],[137,"Forward Run 7 Colors ON WH",0],[138,"Backward Run 7 Colors ON WH",0],[139,"Forward Run RD ON WH",0],[140,"Backward Run RD ON WH",0],[141,"Forward Run GN ON WH",0],[142,"Backward Run GN ON WH",0],[143,"Forward Run BU ON WH",0],[144,"Backward Run BU ON WH",0],[145,"Forward Run YE ON GN",0],[146,"Backward Run YE ON GN",0],[147,"Forward Run CN ON RD",0],[148,"Backward Run CN ON RD",0],[149,"Forward Run VT ON BU",0],[150,"Backward Run VT ON BU",0],[151,"Forward Run YE ON WH",0],[152,"Backward Run YE ON WH",0],[153,"Close Curtain 7 COLOR",0],[154,"Open Curtain 7 COLOR",0],[155,"Close Curtain RD",0],[156,"Open Curtain RD",0],[157,"Close Curtain GN",0],[158,"Open Curtain GN",0],[159,"Close Curtain BU",0],[160,"Open Curtain BU",0],[161,"Close Curtain YE",0],[162,"Open Curtain YE",0],[163,"Close Curtain CN",0],[164,"Open Curtain CN",0],[165,"Close Curtain VT",0],[166,"Open Curtain VT",0],[167,"Close Curtain WH",0],[168,"Open Curtain WH",0],[169,"Close Curtain 7 Colors ON YE",0],[170,"Open Curtain 7 Colors ON YE",0],[171,"Close Curtain RD/GN/BU ON CN",0],[172,"Open Curtain RD/GN/BU ON CN",0],[173,"Close Curtain YE/CN/VT ON VT",0],[174,"Open Curtain YE/CN/VT ON VT",0],[175,"Forward Flow RD/GN/BU/YE",0],[176,"Backward Flow RD/GN/BU/YE",0],[177,"Forward Flow GN/BU/YE/CN",0],[178,"Backward Flow GN/BU/YE/CN",0],[179,"Forward Flow BU/YE/CN/VT",0],[180,"Backward Flow BU/YE/CN/VT",0],[181,"Forward Flow YE/CN/VT/WH",0],[182,"Backward Flow YE/CN/VT/WH",0],[183,"Forward Swab 7 COLORS",0],[184,"Backward Swab 7 COLORS",0],[185,"Forward Swab RD/GN/BU",0],[186,"Backward Swab RD/GN/BU",0],[187,"Forward Swab YE/CN/VT",0],[188,"Backward Swab YE/CN/VT",0],[189,"Forward Swab RD",0],[190,"Backward Swab RD",0],[191,"Forward Swab GN",0],[192,"Backward Swab GN",0],[193,"Forward Swab BU",0],[194,"Backward Swab BU",0],[195,"Forward Swab YE",0],[196,"Backward Swab YE",0],[197,"Forward Swab CN",0],[198,"Forward Swab CN (2)",0],[199,"Forward Swab VT",0],[200,"Forward Swab VT (2)",0],[201,"Forward Swab WH",0],[202,"Forward Swab WH (2)",0],[203,"Open Curtain Swab 7 COLORS",0],[204,"Close Curtain Swab 7 COLORS",0],[205,"Open Curtain Swab RD/GN/BU",0],[206,"Close Curtain Swab RD/GN/BU",0],[207,"Open Curtain Swab BU/YE",0],[208,"Close Curtain Swab BU/YE",0],[209,"Open Curtain Swab CN/VT",0],[210,"Close Curtain Swab CN/VT",0],[255,"AUTO",0]]}};/*EFFECTS-END*/
 // Approved categories: power, colour, brightness, effect, speed. No setup frames (LED count, colour order, handshake).
 const BUILD = {
   melk: {
@@ -104,7 +105,10 @@ const BUILD = {
     colour:      (r, g, b) => [0x7e, 0x07, 0x05, 0x03, r, g, b, 0x10, 0xef],
     brightness:  (p) => [0x7e, 0x04, 0x01, p, 0xff, 0xff, 0xff, 0x00, 0xef],
     speed:       (s) => [0x7e, 0x04, 0x02, s, 0xff, 0xff, 0xff, 0x00, 0xef],
+    speedB:      (s) => [0x7e, 0x07, 0x02, s, 0xff, 0xff, 0xff, 0x00, 0xef],   // LEN 07, as the vendor app sends it (sources LR, L0)
     effect:      (n) => [0x7e, 0x05, 0x03, 0x80 + n, 0x03, 0xff, 0xff, 0x00, 0xef],
+    symphony:    (id) => [0x7e, 0x05, 0x03, id, 0x06, 0xff, 0xff, 0x00, 0xef],     // extended effects (sources EB, G, LU)
+    scene:       (id) => [0x7e, 0x05, 0x31, id, 0x07, 0xff, 0xff, 0x01, 0xef],     // scenes (sources G, LU)
   },
   leddmx: {
     powerOff:   () => [0x7b, 0xff, 0x04, 0x00, 0xff, 0xff, 0xff, 0xff, 0xbf],
@@ -112,24 +116,37 @@ const BUILD = {
     colour:     (r, g, b) => [0x7b, 0xff, 0x07, r, g, b, 0x00, 0xff, 0xbf],
     brightness: (p) => [0x7b, 0xff, 0x01, Math.floor(p * 32 / 100), p, 0x00, 0xff, 0xff, 0xbf],
     speed:      (s) => [0x7b, 0xff, 0x02, s, 0xff, 0x00, 0xff, 0xff, 0xbf],
+    speedB:     (s) => [0x7b, 0xff, 0x02, s, 0x00, 0xff, 0xff, 0xff, 0xbf],   // alternative layout (source KG), no handshake
     effect:     (id) => [0x7b, 0xff, 0x03, id, 0xff, 0xff, 0xff, 0xff, 0xbf],
   },
 };
-const RANGES = { melk: { brightness: [0, 100], speed: [0, 100], effect: [0, 28] },
-                 leddmx: { brightness: [0, 100], speed: [1, 100], effect: [1, 36] } };
-const REPEAT = { leddmx: { powerOn: 2, powerOff: 2 } };   // LEDDMX power frames are sent twice (source note)
+const RANGES = { melk: { brightness: [0, 100], speed: [0, 100], speedB: [0, 100], effect: [0, 28], symphony: [0, 212], scene: [1, 28] },
+                 leddmx: { brightness: [0, 100], speed: [1, 100], speedB: [1, 100], effect: [1, 210] } };
+const EXTRA = { leddmx: { effect: [255] } };   // 255 = AUTO cycle
+// LEDDMX power is sent twice; LEDDMX speed twice, 20 ms apart (the vendor app does this; a single frame can be dropped)
+const REPEAT = { leddmx: { powerOn: 2, powerOff: 2, speed: 2, speedB: 2 } };
+const GAP = { leddmx: { speed: 20, speedB: 20 } };
+const OPS = { melk: [0x01, 0x02, 0x03, 0x04, 0x05, 0x31], leddmx: [0x01, 0x02, 0x03, 0x04, 0x07] };   // opcode allow-list
 const CAT = { powerOff: "power", powerOnA: "power", powerOnMelk: "power", powerOn: "power", colour: "colour",
-              brightness: "brightness", speed: "speed", effect: "effect" };
+              brightness: "brightness", speed: "speed", speedB: "speed", effect: "effect", symphony: "effect", scene: "effect" };
 function buildFrame(family, cmd, args = []) {
   const b = BUILD[family] && BUILD[family][cmd];
   if (!b) throw new Error(`command not approved: ${family}/${cmd}`);
   for (const v of args) if (!Number.isInteger(v) || v < 0 || v > 255) throw new Error("value out of byte range");
   const r = RANGES[family][cmd];
-  if (r && (args[0] < r[0] || args[0] > r[1])) throw new Error(`${cmd} out of range ${r[0]}-${r[1]}`);
+  const extra = ((EXTRA[family] || {})[cmd] || []).includes(args[0]);
+  if (r && !extra && (args[0] < r[0] || args[0] > r[1])) throw new Error(`${cmd} out of range ${r[0]}-${r[1]}`);
   const f = b(...args);
+  if (!OPS[family].includes(f[2])) throw new Error("opcode not on the allow-list");
   if (f[0] === 0x7e && f[1] === 0x00 && (f[2] === 0x05 || f[2] === 0x06)) throw new Error("blocked frame (reported to freeze lamps)");
   return f;
 }
+const SPEEDS = {
+  melk: [["Speed 10", "speed", [10]], ["Speed 90", "speed", [90]], ["Speed 10 (alt)", "speedB", [10]], ["Speed 90 (alt)", "speedB", [90]]],
+  leddmx: [["Speed 10", "speed", [10]], ["Speed 90", "speed", [90]], ["Speed 10 (alt)", "speedB", [10]], ["Speed 90 (alt)", "speedB", [90]]],
+};
+const FXLISTS = { melk: [["classic", "Classic effects (29)", "effect"], ["symphony", "Symphony effects (213)", "symphony"], ["scenes", "Scenes (28)", "scene"]],
+                  leddmx: [["effects", "Effects (210 + AUTO)", "effect"]] };
 const TESTS = {
   melk: [["Power off", "powerOff"], ["Power on (A)", "powerOnA"], ["Power on (MELK variant)", "powerOnMelk"],
          ["Red", "colour", [255, 0, 0]], ["Green", "colour", [0, 255, 0]], ["Blue", "colour", [0, 0, 255]],
@@ -138,7 +155,7 @@ const TESTS = {
            ["Red", "colour", [255, 0, 0]], ["Green", "colour", [0, 255, 0]], ["Blue", "colour", [0, 0, 255]],
            ["Brightness 20%", "brightness", [20]], ["Brightness 50%", "brightness", [50]]],
 };
-if (typeof module !== "undefined") module.exports = { evaluate, short, buildFrame, TESTS, RANGES, REPEAT };
+if (typeof module !== "undefined") module.exports = { evaluate, short, buildFrame, TESTS, SPEEDS, RANGES, REPEAT, GAP, EFFECTS, FXLISTS };
 
 async function capabilities() {
   const bt = navigator.bluetooth;
@@ -186,15 +203,17 @@ async function inspect(familyKey, preDevice) {
     <label><input type="checkbox" data-a="reads" checked> read readable values (read-only)</label>
     <div class="ctl" hidden style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px">
       <b>Stage C · control test</b>
-      <div class="sub" style="margin:4px 0 6px">One documented command per press. After each press, record what the strip did; the next press unlocks after that. No 100% brightness test. Speed is hidden until the corrected command is ready. If an effect flashes quickly, press Power off.</div>
-      <label>Name (remembered on this phone) <select data-a="loc"><option value="">choose…</option><option>Wall LED</option><option>Ceiling LED 1</option><option>Ceiling LED 2</option><option>Ceiling LED 3</option><option>Ceiling LED 4</option></select></label>
+      <div class="sub" style="margin:4px 0 6px">One documented command per press. After each press, record what the strip did; the next press unlocks after that. No 100% brightness test. Flashing effects (⚡) stay hidden unless you tick <i>show flashing</i>. Speed unlocks after an effect has worked: use a moving effect. If anything flashes quickly, press Power off.</div>
+      <label>Name (remembered on this phone) <select data-a="loc"><option value="">choose…</option><option>Wall Strip</option><option>Ceiling Strip 1</option><option>Ceiling Strip 2</option><option>Ceiling Strip 3</option><option>Ceiling Strip 4</option></select></label>
       <div class="row tests" style="margin-top:8px"></div>
-      <div class="row" style="margin-top:8px"><select class="fx" style="flex:1 1 120px;border-radius:12px;padding:10px;background:#222839;color:var(--text);border:0"></select><button data-a="send" data-cmd="effect" disabled>Send effect</button></div>
+      <div class="row" style="margin-top:8px"><select class="fxlist" data-a="fxlist" style="flex:1 1 120px;border-radius:12px;padding:10px;background:#222839;color:var(--text);border:0"></select><label><input type="checkbox" data-a="fxflash"> show flashing</label></div>
+      <div class="row" style="margin-top:8px"><select class="fx" style="flex:1 1 120px;border-radius:12px;padding:10px;background:#222839;color:var(--text);border:0"></select><button data-a="send" class="fxsend" data-cmd="effect" disabled>Send effect</button></div>
+      <div class="row speeds" style="margin-top:8px"></div>
       <div class="row" style="margin-top:8px"><button data-a="obs" data-v="worked" disabled>Worked as expected</button><button data-a="obs" data-v="no change" disabled>No change</button><button data-a="obs" data-v="other" disabled>Something else</button></div>
       <pre class="ctllog"></pre>
     </div>`;
   // Your names are stored only on this phone (localStorage), never in the published page.
-  const savedLabel = (() => { try { return localStorage.getItem("label:" + device.name); } catch { return null; } })();
+  const savedLabel = (() => { try { const v = localStorage.getItem("label:" + device.name); return v && v.replace(" LED", " Strip"); } catch { return null; } })();
   card.querySelector(".dn").textContent = savedLabel ? `${savedLabel} (${device.name})` : (device.name || "(unnamed)");
   if (savedLabel) { rec.location = savedLabel; const s = card.querySelector('[data-a="loc"]'); if (s) s.value = savedLabel; }
   document.getElementById("results").prepend(card);
@@ -245,23 +264,34 @@ async function inspect(familyKey, preDevice) {
       const ctl = card.querySelector(".ctl"); ctl.hidden = false; rec.control = []; rec.stages.control = "not tested yet";
       ctl.querySelector(".tests").innerHTML = TESTS[familyKey].map(([label, cmd, args]) =>
         `<button data-a="send" data-cmd="${cmd}" data-args='${JSON.stringify(args || [])}' ${rec.location ? "" : "disabled"}>${label}</button>`).join("");
-      ctl.querySelector('[data-cmd="effect"]').disabled = !rec.location;
-      const [lo, hi] = RANGES[familyKey].effect;
-      ctl.querySelector(".fx").innerHTML = Array.from({ length: hi - lo + 1 }, (_, i) => `<option value="${lo + i}">Effect ${lo + i}</option>`).join("");
+      ctl.querySelector(".speeds").innerHTML = SPEEDS[familyKey].map(([label, cmd, args]) =>
+        `<button data-a="send" data-speed="1" data-cmd="${cmd}" data-args='${JSON.stringify(args)}' disabled>${label}</button>`).join("");
+      ctl.querySelector(".fxlist").innerHTML = FXLISTS[familyKey].map(([k, label]) => `<option value="${k}">${label}</option>`).join("");
+      ctl.querySelector(".fxsend").disabled = !rec.location;
+      fillFx();
     }
     show();
   }
   try { await discover(); } catch (e) { rec.error = errText(e); if (rec.stages.connection === "pending") rec.stages.connection = "fail"; else rec.stages.discovery = "error"; pill.textContent = "ERROR"; pill.className = "pill fail"; log(`${device.name}: error`, { error: String(e) }); show(); }
 
+  function fillFx() {
+    const key = card.querySelector(".fxlist").value, list = FXLISTS[familyKey].find(x => x[0] === key);
+    const showFlash = card.querySelector('[data-a="fxflash"]').checked;
+    card.querySelector(".fxsend").dataset.cmd = list[2];
+    card.querySelector(".fx").innerHTML = EFFECTS[familyKey][key].filter(e => showFlash || !e[2])
+      .map(([id, name, fl]) => `<option value="${id}">${id === 255 ? "AUTO" : id} · ${name}${fl ? " ⚡" : ""}</option>`).join("");
+  }
+  const lockSpeed = () => card.querySelectorAll("[data-speed]").forEach(b => { if (!rec.effectWorked) b.disabled = true; });
   let bgTimer = null;
   card.addEventListener("change", (ev) => {
+    if (ev.target.dataset.a === "fxlist" || ev.target.dataset.a === "fxflash") { fillFx(); return; }
     if (ev.target.dataset.a !== "loc") return;
     rec.location = ev.target.value || null;
     try { if (rec.location) localStorage.setItem("label:" + device.name, rec.location); } catch {}
     card.querySelector(".dn").textContent = rec.location ? `${rec.location} (${device.name})` : device.name;
     const last = rec.control && rec.control[rec.control.length - 1];
     const waiting = !!(last && last.sent && !last.observed);
-    card.querySelectorAll('[data-a="send"]').forEach(b => { b.disabled = !rec.location || waiting; });
+    card.querySelectorAll('[data-a="send"]').forEach(b => { b.disabled = !rec.location || waiting; }); lockSpeed();
     log(`${device.name}: location set`, { location: rec.location }); show();
   });
   card.addEventListener("click", async (ev) => {
@@ -274,8 +304,12 @@ async function inspect(familyKey, preDevice) {
     if (a === "send") {
       if (!rec.location || pending() || rec.verdict?.verdict !== "pass") return;
       const cmd = ev.target.dataset.cmd;
-      const args = cmd === "effect" ? [Number(card.querySelector(".fx").value)] : JSON.parse(ev.target.dataset.args || "[]");
-      const entry = { t: new Date().toISOString(), location: rec.location, family: familyKey, label: ev.target.textContent, cmd, cat: CAT[cmd], args };
+      const isFx = ["effect", "symphony", "scene"].includes(cmd), fxSel = card.querySelector(".fx");
+      if (isFx && !fxSel.value) return;
+      const args = isFx ? [Number(fxSel.value)] : JSON.parse(ev.target.dataset.args || "[]");
+      const label = isFx ? `Effect: ${fxSel.options[fxSel.selectedIndex].text}` : ev.target.textContent;
+      const entry = { t: new Date().toISOString(), location: rec.location, family: familyKey, label, cmd, cat: CAT[cmd], args };
+      if (CAT[cmd] === "speed" && rec.effectAt) { const wait = 600 - (Date.now() - rec.effectAt); if (wait > 0) await new Promise(r => setTimeout(r, wait)); }
       setDisabled(sendBtns, true);
       try {
         const frame = buildFrame(familyKey, cmd, args), repeats = (REPEAT[familyKey] || {})[cmd] || 1;
@@ -285,19 +319,20 @@ async function inspect(familyKey, preDevice) {
         if (!c) c = await (await device.gatt.getPrimaryService(UUID16(fam.service))).getCharacteristic(UUID16(fam.control));
         const data = new Uint8Array(frame);
         for (let i = 0; i < repeats; i++) {
-          if (i) await new Promise(r => setTimeout(r, 150));
+          if (i) await new Promise(r => setTimeout(r, ((GAP[familyKey] || {})[cmd]) || 150));
           if (c.properties.writeWithoutResponse && c.writeValueWithoutResponse) { await c.writeValueWithoutResponse(data); entry.method = "writeWithoutResponse"; }
           else if (c.writeValueWithResponse) { await c.writeValueWithResponse(data); entry.method = "writeWithResponse"; }
           else { await c.writeValue(data); entry.method = "writeValue"; }
         }
-        entry.sent = true; ctlLog(`sent ${entry.label}: ${entry.frameHex}${repeats > 1 ? " ×" + repeats : ""}. What did the strip do?`);
+        entry.sent = true; if (isFx) rec.effectAt = Date.now(); ctlLog(`sent ${entry.label}: ${entry.frameHex}${repeats > 1 ? " ×" + repeats : ""}. What did the strip do?`);
         setDisabled(obsBtns, false);
-      } catch (e) { entry.sent = false; entry.error = errText(e); ctlLog(`send failed: ${entry.error}`); setDisabled(sendBtns, false); }
+      } catch (e) { entry.sent = false; entry.error = errText(e); ctlLog(`send failed: ${entry.error}`); setDisabled(sendBtns, false); lockSpeed(); }
       rec.control.push(entry); log(`${device.name}: control`, entry); show(); return;
     }
     if (a === "obs") {
       const last = rec.control && rec.control[rec.control.length - 1]; if (!last || !last.sent || last.observed) return;
       last.observed = ev.target.dataset.v;
+      if (last.cat === "effect" && last.observed === "worked") rec.effectWorked = true;
       const summary = {};
       for (const cat of ["power", "colour", "brightness", "effect", "speed"]) {
         const tried = rec.control.filter(x => x.cat === cat && x.observed);
@@ -305,7 +340,7 @@ async function inspect(familyKey, preDevice) {
       }
       rec.stages.control = summary;
       ctlLog(`operator: ${last.observed}`); log(`${device.name}: operator observation`, { label: last.label, observed: last.observed });
-      setDisabled(obsBtns, true); setDisabled(sendBtns, !rec.location); show(); return;
+      setDisabled(obsBtns, true); setDisabled(sendBtns, !rec.location); lockSpeed(); show(); return;
     }
     if (a === "disc") { clearInterval(bgTimer); device.gatt.disconnect(); log(`${device.name}: disconnect requested`); }
     if (a === "reconnect") {   // reconnect without a new chooser = the basis for automatic reconnection

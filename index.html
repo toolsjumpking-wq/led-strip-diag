@@ -23,7 +23,7 @@
 </style>
 </head>
 <body>
-<h1>Strip diagnostic <span style="font-size:12px;color:var(--dim)">v3</span></h1>
+<h1>Strip diagnostic <span style="font-size:12px;color:var(--dim)">v4</span></h1>
 <div class="sub">Read-only compatibility test (T-WEB-01..05). Stages: connection, discovery, control. Control is not tested on this page. It discovers and reads only. It never writes, never
 enables notifications and never changes the lights.</div>
 
@@ -65,7 +65,11 @@ function errText(e) {   // Bluefy may reject with a non-Error value: show everyt
   return `non-standard error | type=${typeof e} | text=${String(e)} | json=${j}`;
 }  // only the two strip services: fewer things for the browser to reject
 const familyFromServices = (svcs) => svcs.some(s => short(s.uuid) === "ffe0") ? "leddmx" : svcs.some(s => short(s.uuid) === "fff0") ? "melk" : null;
-const short = (uuid) => (/^0000([0-9a-f]{4})-0000-1000-8000-00805f9b34fb$/i.exec(uuid) || [])[1] || uuid;
+const short = (uuid) => {   // accepts "0000fff0-0000-1000-8000-00805f9b34fb", "FFF0", "0xfff0" (Bluefy reports short uppercase)
+  const u = String(uuid).toLowerCase().replace(/^0x/, "");
+  if (/^[0-9a-f]{4}$/.test(u)) return u;
+  return (/^0000([0-9a-f]{4})-0000-1000-8000-00805f9b34fb$/.exec(u) || [])[1] || u;
+};
 const hex = (dv) => [...new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength)].map(b => b.toString(16).padStart(2, "0")).join(" ");
 const ascii = (dv) => [...new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength)].map(b => b >= 32 && b < 127 ? String.fromCharCode(b) : ".").join("");
 
